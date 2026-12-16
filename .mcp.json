@@ -3,7 +3,7 @@
     "pop": {
       "command": "node",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bin/pop-mcp-server.js"
+        "${CLAUDE_PLUGIN_ROOT}/server/pop-mcp-server.js"
       ],
       "env": {
         "POP_API_KEY": "${user_config.pop_api_key}",

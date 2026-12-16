@@ -2,22 +2,30 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "pop",
   "displayName": "POP",
-  "version": "1.1.0",
-  "description": "Create, validate, submit, retrieve, and preserve Italian SdI/FatturaPA, Peppol, and PDF invoices through the POP Cloud API. Includes guided account onboarding.",
+  "version": "2.1.0",
+  "description": "Create, validate, submit, retrieve, and preserve electronic invoices with the POP Cloud API: Italian SdI/FatturaPA, Peppol, Polish KSeF, ZUGFeRD/Factur-X, and PDF. Includes Zoho sync.",
   "author": {
-    "name": "POP"
+    "name": "POP",
+    "email": "info@popapi.io",
+    "url": "https://popapi.io"
   },
   "homepage": "https://popapi.io",
+  "repository": "https://github.com/getpopapi/pop-claude-plugin",
   "license": "MIT",
   "keywords": [
     "invoicing",
+    "e-invoicing",
     "fatturapa",
     "sdi",
     "peppol",
+    "ksef",
+    "zugferd",
+    "factur-x",
+    "zoho",
     "italy",
+    "poland",
     "pdf",
-    "mcp",
-    "onboarding"
+    "mcp"
   ],
   "mcpServers": "./.mcp.json",
   "userConfig": {
@@ -36,4 +44,3 @@
     }
   }
 }
-

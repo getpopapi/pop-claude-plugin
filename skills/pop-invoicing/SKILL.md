@@ -1,48 +1,126 @@
 ---
-description: Use POP Cloud API tools to create, validate, submit, retrieve, or preserve Italian SdI/FatturaPA, Peppol, and PDF invoices. Also guides account onboarding via the 5-step OTP flow.
+name: pop-invoicing
+description: Use POP Cloud API tools to create, validate, submit, retrieve, or preserve electronic invoices - Italian SdI/FatturaPA, Peppol, Polish KSeF, ZUGFeRD/Factur-X and PDF - or to sync them to Zoho.
 ---
 
 # POP Invoicing
 
 Use this skill when the user wants to work with invoices through POP.
 
-Before creating an invoice, collect the minimum fiscal data needed for the chosen invoice type:
+## If the `pop_*` tools are missing
 
-- Supplier: legal name, VAT or tax ID, address, tax regime, contact details if available.
-- Customer: legal name, customer type, VAT or fiscal code, address, and SDI or PA office code when applicable.
+The tools run only in Claude Code, with a POP license key set and Node.js 20 or newer. If they are not available, say so and do not pretend that an invoice was created.
+
+## Choose the tool
+
+| The user needs | Tool |
+|---|---|
+| Italian e-invoice (FatturaPA, SdI) | `pop_create_sdi_invoice` |
+| Cross-border or B2B e-invoice on the Peppol network | `pop_create_peppol_invoice` |
+| Polish e-invoice (KSeF) | `pop_create_ksef_invoice` |
+| ZUGFeRD or Factur-X (PDF with embedded XML) | `pop_create_zugferd_invoice` |
+| PDF invoice as a file | `pop_create_zugferd_invoice`, then use its `pdf` file |
+| PDF invoice sent by email, or a printable HTML version | `pop_create_pdf_invoice` |
+| Invoice or credit note in Zoho Books/Invoice | `pop_sync_zoho_document` |
+
+If the format is not clear from the request, ask.
+
+## Confirm before acting
+
+Generating a document without submitting it is the default. Before you do any of the actions below, show the user a short summary (supplier, customer, number, date, lines, VAT, total, destination), then stop and wait for a clear yes:
+
+- submit to SdI, Peppol or KSeF, or deliver through any other `integration`
+- email a PDF
+- sync to Zoho
+- preserve a document
+
+This also applies when the user asked for the action directly. "Create and submit this invoice" is the request, not the confirmation: the confirmation is the user's reply after seeing your summary. In the same summary, list every value that you filled in yourself.
+
+POP uses the supplier data registered on the account for SdI invoices, such as the company name, even when the request contains something else. Say this in the summary. If you generated the XML first, compare its supplier with the user's data and report any difference.
+
+A submitted invoice is a real fiscal document in `production`. Never submit the same invoice again after a timeout or an unclear error: check its status first, or ask the user.
+
+## Collect the data
+
+- Supplier: legal name, VAT or tax ID, address, tax regime, phone and email.
+- Customer: legal name, customer type, VAT or fiscal code, address, and SDI code when applicable.
 - Invoice: type, date, number, currency, line items, VAT rates, totals, and payment details.
-- Submission: whether to generate only or submit to SdI or Peppol.
+- Submission: whether to generate only or submit.
 
-Key rules:
+Never invent fiscal identifiers. Ask for missing VAT numbers, fiscal codes, SDI codes, exemption codes, IBANs or addresses.
 
-- For Italian private customers without an SDI code, use `sdi_type` `0000000` and include `tax_id_code`.
-- For Public Administration, use FatturaPA version `FPA12` and the 6-character PA office code.
-- For standard B2B/B2C invoices, use FatturaPA version `FPR12`.
-- When VAT rate is `0`, include the correct `nature` code.
-- For bank transfer payment method `MP05`, include beneficiary, financial institution, and IBAN.
-- Peppol supports company and freelance customers, not private individuals.
-- PDF email delivery supports up to 3 recipients and requires a paid plan.
-- Preserve SdI documents only after an accepted/deliverable SdI status such as RC or MC.
+## Rules for every format
 
-Prefer draft/validation flows before submission when data is incomplete or the user is unsure. Never invent fiscal identifiers; ask for missing VAT numbers, fiscal codes, SDI codes, IBANs, or addresses when required for a valid invoice.
+- Credit notes use `type` `credit_note` and `doc_type` `TD04`, and need `connected_invoice_data` with the original invoice.
+- For bank transfer (`MP05`), include beneficiary, financial institution and IBAN.
+- Write quantities and amounts with two decimals, such as `1.00`.
+- For a test, set `environment` to `sandbox`. POP then adds `SANDBOX-` to the invoice number. Emails are sent for real even in `sandbox`.
+- If the API returns an error, explain it to the user and ask how to proceed.
 
-## POP Account Onboarding
+## Italy (SdI)
 
-Use this flow when the user wants to create or set up a POP account. The sequence is always:
+- For private customers without an SDI code, use `sdi_type` `0000000` and include `tax_id_code`.
+- Use version `FPR12`.
+- Invoices to the Public Administration (`FPA12`) are not supported yet, because the tool refuses the 6-character office code. Tell the user. Never pad or change the code to make it fit.
+- When the VAT rate is `0`, the `nature` code is required.
+- Submit with `submit_to_sdi`. Then use `pop_get_invoice_status` with the returned UUID. SdI can take from minutes to hours. Right after a submission, a 404 error with "Nessuna notifica trovata" means that there is no answer from SdI yet, not that the invoice failed. Never submit it again because of this.
+- Use `pop_verify_sdi_document` to check an XML document before submission.
+- Preserve a document only when its SdI status is `RC` or `MC`, never for `NS`, `EC`, `SE` or `DT`.
 
-1. `pop_onboarding_request_otp` — Send an OTP to the user's email. The OTP code is returned inline in the response (`data.otp_code`) — read it directly, do not ask the user to check email. For administrator accounts no OTP is issued; use the admin password as the otp field in step 2.
-2. `pop_onboarding_verify_otp` — Verify the OTP. Returns an `onboarding_token` (48-char string, valid 30 minutes). Save it for all subsequent calls. If the token expires, restart from step 1.
-3. `pop_onboarding_get_status` — Optional. Check the current wizard state, required fields, and integration availability.
-4. `pop_onboarding_get_account_setup` — Retrieve the full account payload: current field values, lookup tables (countries, tax regimes, Peppol schemes), capabilities, and field locks. Call this before saving to know what is already set and what fields are locked.
-5. `pop_onboarding_save_account_setup` — Save the account configuration and activate integrations.
+## Peppol
 
-Key onboarding rules:
+- The customer must be `company` or `freelance`, not a private individual, and needs a Peppol participant ID.
+- Include `purchase_order_data` with the buyer's order reference. Peppol refuses an invoice without a reference, so ask for it.
+- `nature` is the VAT exemption code, such as `VATEX-EU-G` or `VATEX-EU-IC`. It comes from the user: never choose it, infer it or change it, and ask when it is missing.
+- `VATEX-EU-IC` also needs `delivery_data.country` (2-letter code, country only). Ask for it. `delivery_data.date` is optional.
+- A credit note repeats the `delivery_data` of the invoice it reverses.
+- Never retry a rejected invoice with a different exemption code.
 
-- SdI (Italy/San Marino) and Peppol are mutually exclusive. Never set both `active_sdipop_integration=1` and `active_peppol_integration=1` at the same time.
-- `general_store_vat_number` must be unique on the target environment. Returns 422 if already in use.
-- `general_store_country` is locked after the first save and cannot be changed.
-- Fields marked as locked (`field_locks=true` in `get_account_setup`) cannot be modified; the API will reject them.
-- Once the wizard is complete (`wizard_completed=true`), calling `save_account_setup` again returns the current state without writing (`applied_changes=false`).
-- For Peppol: once the legal entity UUID is set, all Peppol fields are permanently locked.
-- No API key required for request-otp and verify-otp. All other onboarding calls need only the onboarding token, not POP_API_KEY.
+## Poland (KSeF)
 
+- The supplier must be Polish: `country_id` `PL` and a 10-digit NIP.
+- The customer must be `company` or `freelance`.
+- `nature` depends on the tax treatment. Ask the user for the treatment when VAT is zero, never guess it:
+
+| Tax treatment | `nature` | Other fields |
+|---|---|---|
+| Normal VAT, rate above 0 | leave it out | |
+| VAT exempt | `N4` | rate `0.00`, legal reference in `ref_normative` |
+| Reverse charge | `N6.1` | rate `0.00` |
+| 0% supply to an EU company | `N3.2` | rate `0.00`, `vies` true |
+| 0% export outside the EU | `N3.1` | rate `0.00` |
+
+- Other codes, such as `N1`, `N2.1`, `N5` and `N7`, are not supported for KSeF.
+- Only these payment methods are accepted: `MP01`, `MP02`, `MP05` and `MP08`.
+- To submit, set `integration` to `{ "use": "ksef", "action": "create" }`. The supplier must already be enrolled for KSeF in the POP dashboard. Leave `integration` out to only generate the XML.
+
+## Italian fields in KSeF and ZUGFeRD
+
+The tools ask for some Italian fields for these formats too. Fill them without asking the user: `version` and `transmitter_format` `FPR12`, `sdi_type` and `sdi_code` `0000000`, the supplier as transmitter, and `doc_type` `TD01` for an invoice or `TD04` for a credit note.
+
+## ZUGFeRD / Factur-X
+
+- The tool only generates documents. There is no submission.
+- The result has three Base64 files: PDF, XML and hybrid PDF. Offer to save them as files instead of printing the Base64 text.
+
+## PDF
+
+- `pop_create_pdf_invoice` cannot return a usable PDF file: the content arrives damaged. Never save it as a `.pdf`. When the user wants a file, use `pop_create_zugferd_invoice` and save its `pdf` attachment.
+- The visible page of every PDF and HTML version made with these tools, ZUGFeRD and emails included, does not show the customer's name and address. The ZUGFeRD XML does contain them. Always tell the user before you create or email one, and do not present it as a complete invoice.
+- Use `pop_create_pdf_invoice` to email the PDF, or with `invoice_html` `"true"` to get an HTML version that the user can print.
+- Put the PDF settings in `data.pdf`.
+- Include `data.pdf.email_invoice` only when the user confirmed that the PDF must be emailed. The email is sent whenever that block is present, even if `send_email` is false.
+- Email delivery supports up to 3 recipients and needs a paid plan.
+
+## Zoho
+
+- The Zoho connector must be active on the POP account. Leave `check_connector_status` on.
+
+## No POP account or license key
+
+These tools cannot create or set up a POP account. Tell the user to:
+
+1. Sign up at https://popapi.io/otp-login/ and complete the setup there.
+2. Copy the license key from **Account > API** on https://popapi.io and enter it in the plugin settings.
+
+Never ask the user to paste a license key, a one-time code or a password in the conversation.

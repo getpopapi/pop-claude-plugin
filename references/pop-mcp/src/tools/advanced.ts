@@ -1,7 +1,8 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { apiPost, handleApiError, getApiKey } from "../client.js";
+import { apiPost, handleApiError } from "../client.js";
 import { API_ENDPOINTS } from "../constants.js";
+import type { ApiContext } from "../types.js";
 
 const VerifySdiDocumentSchema = z.object({
   xml_base64: z.string().describe("The SdI XML document encoded as a Base64 string"),
@@ -32,7 +33,7 @@ function formatVerificationResult(result: unknown, type: string): string {
   return lines.join("\n");
 }
 
-export function registerAdvancedTools(server: McpServer): void {
+export function registerAdvancedTools(server: McpServer, ctx: ApiContext): void {
   // ── Verify SdI Document (pre-submission validation) ───────────────────────
   server.registerTool(
     "pop_verify_sdi_document",
@@ -49,7 +50,7 @@ Common validation checks:
   - Required field presence
   - Amount consistency
 
-Requires: Growth+ plan with active SdI via POP integration and registered business.
+Requires: Basic+ plan with active SdI via POP integration and registered business.
 
 Args:
   - xml_base64: The SdI XML document encoded as a Base64 string`,
@@ -66,11 +67,12 @@ Args:
         const result = await apiPost<unknown>(
           API_ENDPOINTS.sdiDocumentVerify,
           {
-            license_key: getApiKey(),
+            license_key: ctx.apiKey,
             skip_business_check: true,
             ...(params.environment ? { environment: params.environment } : {}),
             integration: { xml: params.xml_base64 },
-          }
+          },
+          ctx
         );
 
         const text = formatVerificationResult(result, "SdI Document");
@@ -98,7 +100,7 @@ Italian law requires electronic invoices to be preserved for 10 years. This tool
 
 IMPORTANT: Only call this tool when pop_get_invoice_status returns a status of RC (Ricevuta di Consegna — successfully delivered) or MC (Mancata Consegna — delivery failed but SdI accepted). Do NOT call for other statuses such as NS, EC, SE, or DT.
 
-Requires: Growth+ plan with active SdI via POP integration.
+Requires: Basic+ plan with active SdI via POP integration.
 
 Args:
   - uuid: UUID of the SdI document to archive`,
@@ -115,10 +117,11 @@ Args:
         const result = await apiPost<unknown>(
           API_ENDPOINTS.sdiDocumentPreserve,
           {
-            license_key: getApiKey(),
+            license_key: ctx.apiKey,
             ...(params.environment ? { environment: params.environment } : {}),
             integration: { uuid: params.uuid },
-          }
+          },
+          ctx
         );
 
         const text =

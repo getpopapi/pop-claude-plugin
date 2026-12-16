@@ -2,6 +2,18 @@ import { z } from "zod";
 
 // ─── Sub-schemas ──────────────────────────────────────────────────────────────
 
+const optionalString = () =>
+  z.preprocess((value) => value === null ? undefined : value, z.string().optional());
+
+const optionalEmailOrEmpty = () =>
+  z.preprocess(
+    (value) => value === null ? undefined : value,
+    z.union([z.literal(""), z.string().email()]).optional()
+  );
+
+const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess((value) => value === null ? undefined : value, z.enum(values).optional());
+
 export const TaxIdVatSchema = z.object({
   country_id: z.string().length(2).describe("ISO 3166-1 alpha-2 country code (e.g. 'IT', 'DE', 'FR')"),
   id_code: z.string().min(1).describe("VAT number or tax ID (e.g. '12345678901' for Italy)"),
@@ -16,11 +28,11 @@ export const TransmitterContactSchema = z.object({
 
 export const TransmitterDataSchema = z.object({
   transmitter_id: TransmitterIdSchema.describe("Transmitter tax identification"),
-  progressive: z.string().describe("Progressive transmission ID (e.g. '00001')"),
+  progressive: optionalString().describe("Progressive transmission ID (e.g. '00001'). Optional: the API can generate one when not provided."),
   transmitter_format: z.enum(["FPR12", "FPA12"]).describe("FPR12 for private/companies, FPA12 for Public Administration"),
   sdi_code: z.string().length(7).describe("SDI destination code — 7 characters ('0000000' for private individuals)"),
   transmitter_contact: TransmitterContactSchema,
-  recipient_pec: z.string().email().optional().describe("PEC (certified email) for delivery — alternative to SDI code"),
+  recipient_pec: optionalEmailOrEmpty().describe("PEC (certified email) for delivery — alternative to SDI code. Empty string allowed when unused."),
 }).strict();
 
 export const PersonalDataLenderSchema = z.object({
@@ -50,6 +62,11 @@ export const ContactSchema = z.object({
 export const TransferLenderSchema = z.object({
   personal_data: PersonalDataLenderSchema,
   place: AddressSchema,
+  rea_registration: z.object({
+    office: z.string().optional().describe("REA registration office code"),
+    number: z.string().optional().describe("REA registration number"),
+    liquidation_status: z.string().optional().describe("Liquidation status code"),
+  }).strict().optional().describe("Optional REA registration details"),
   contact: ContactSchema,
 }).strict();
 
@@ -89,6 +106,7 @@ export const GeneralDataSchema = z.object({
 
 export const InvoiceBodySchema = z.object({
   general_data: GeneralDataSchema,
+  provident_fund: z.array(z.unknown()).optional().describe("Optional provident fund entries as accepted by the POP API"),
   total_document_amount: z.union([z.string(), z.number()]).describe("Total invoice amount including taxes (e.g. '122.00')"),
 }).strict();
 
@@ -124,6 +142,11 @@ export const PaymentDataSchema = z.object({
 export const PurchaseOrderDataSchema = z.object({
   id: z.string().describe("Purchase order ID/number"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Purchase order date in YYYY-MM-DD format"),
+}).strict();
+
+export const DeliveryDataSchema = z.object({
+  country: z.string().length(2).describe("ISO 3166-1 alpha-2 country the goods are delivered to — country only, never the address. Required by the API when nature is 'VATEX-EU-IC' (intra-EU supply of goods): ask the user for it, never guess."),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Delivery date in YYYY-MM-DD format. If omitted the API uses the document date."),
 }).strict();
 
 export const ConnectedInvoiceSchema = z.object({
@@ -169,6 +192,7 @@ export const PdfConfigSchema = z.object({
 
 export const OverridesSchema = z.object({
   language: z.string().optional().describe("Locale override (e.g. 'it', 'en', 'de', 'fr', 'es')"),
+  client_lang: z.string().optional().describe("Client locale override used by the API response layer (e.g. 'it_IT', 'en_US')"),
   bollo_force_apply: z.boolean().optional().describe("Force apply virtual stamp (bollo virtuale) for Italian invoices"),
 }).strict();
 
@@ -181,10 +205,10 @@ export const InvoiceDataSchema = z.object({
   version: z.enum(["FPR12", "FPA12"]).describe("FPR12 for private/companies, FPA12 for Public Administration"),
   sdi_type: z.string().length(7).describe("SDI recipient code — 7 chars ('0000000' for private individuals without SDI code)"),
   customer_type: z.enum(["private", "company", "freelance", "pa"]).describe("Customer category"),
-  nature: z.string().optional().describe("VAT exemption nature code (e.g. 'N2.1', 'N3.1', 'N6.1') — required when VAT rate is 0%"),
-  ref_normative: z.string().optional().describe("Legal reference for VAT exemption"),
+  nature: optionalString().describe("VAT exemption nature code (e.g. 'N2.1', 'N3.1', 'N6.1') — required when VAT rate is 0%"),
+  ref_normative: optionalString().describe("Legal reference for VAT exemption"),
   vies: z.boolean().optional().describe("Whether EU VIES validation was performed for this customer"),
-  vat_kind: z.enum(["I", "D", "S"]).optional().describe("Italian VAT kind: I=Imponibile, D=Deducibile, S=Scissione"),
+  vat_kind: optionalEnum(["I", "D", "S"]).describe("Italian VAT kind: I=Imponibile, D=Deducibile, S=Scissione"),
   transmitter_data: TransmitterDataSchema,
   transfer_lender: TransferLenderSchema.describe("Supplier/seller details"),
   transferee_client: TransfereeClientSchema.describe("Customer/buyer details"),
@@ -192,6 +216,7 @@ export const InvoiceDataSchema = z.object({
   order_items: z.array(OrderItemSchema).min(1).describe("Line items (products, services, shipping)"),
   payment_data: PaymentDataSchema,
   purchase_order_data: PurchaseOrderDataSchema.optional().describe("Purchase order reference"),
+  delivery_data: DeliveryDataSchema.optional().describe("Peppol only: delivery country/date. Required when nature is 'VATEX-EU-IC' (intra-EU supply). For a credit note, repeat the same block (same country) as the invoice it reverses."),
   connected_invoice_data: z.array(ConnectedInvoiceSchema).optional().describe("Referenced invoices (required for credit notes)"),
   pdf: PdfConfigSchema.optional().describe("PDF generation configuration (only for create-pdf endpoint)"),
   overrides: OverridesSchema.optional().describe("Optional overrides for locale and stamp settings"),
@@ -202,12 +227,12 @@ export type InvoiceData = z.infer<typeof InvoiceDataSchema>;
 // ─── Integration schemas ──────────────────────────────────────────────────────
 
 export const SdiIntegrationSchema = z.object({
-  use: z.literal("sdi-via-pop").describe("Use SdI via POP integration"),
+  use: z.enum(["sdi-via-pop", "sdi"]).describe("Use SdI via POP integration"),
   action: z.enum(["create", "update", "delete"]).default("create"),
 }).strict();
 
 export const PeppolIntegrationSchema = z.object({
-  use: z.literal("peppol-via-pop").describe("Use Peppol via POP integration"),
+  use: z.enum(["peppol-via-pop", "peppol"]).describe("Use Peppol via POP integration"),
   action: z.enum(["create", "update", "delete"]).default("create"),
 }).strict();
 

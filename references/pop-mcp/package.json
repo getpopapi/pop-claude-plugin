@@ -1,32 +1,39 @@
 {
-  "name": "@getpopapi/pop-mcp-server",
-  "version": "1.1.0",
+  "name": "@getpopapi/pop-mcp",
+  "mcpName": "io.github.popapidev/pop-mcp",
+  "version": "2.1.0",
   "description": "MCP server for POP Cloud API — Italian e-invoicing (SdI/FatturaPA), Peppol, PDF invoice generation, and account onboarding",
   "type": "module",
-  "main": "dist/index.js",
+  "main": "dist/cli.js",
   "bin": {
-    "pop-mcp-server": "dist/index.js"
+    "pop-mcp": "dist/cli.js"
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "start": "node dist/index.js",
-    "dev": "tsx watch src/index.ts",
+    "start": "node dist/cli.js",
+    "dev": "tsx watch src/cli.ts",
     "build": "tsc",
+    "check": "tsc -p tsconfig.vercel.json",
+    "bundle:api": "node scripts/bundle-vercel-api.mjs",
+    "pretest": "npm run build",
+    "test": "tsx --test test/**/*.test.ts",
     "clean": "rm -rf dist",
-    "inspector": "npx @modelcontextprotocol/inspector dist/index.js"
+    "inspector": "npx @modelcontextprotocol/inspector dist/cli.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.6.1",
+    "@modelcontextprotocol/node": "^2.0.0",
+    "@modelcontextprotocol/server": "^2.0.0",
     "axios": "^1.7.9",
-    "zod": "^3.23.8"
+    "zod": "^4.2.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "esbuild": "^0.28.1",
     "tsx": "^4.19.2",
     "typescript": "^5.9.3"
   },
@@ -38,13 +45,14 @@
     "fatturapa",
     "sdi",
     "peppol",
-    "italian-invoicing"
+    "italian-invoicing",
+    "onboarding"
   ],
   "author": "getpopapi",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/getpopapi/pop-mcp-server"
+    "url": "git+https://github.com/getpopapi/pop-mcp.git"
   },
   "homepage": "https://popapi.io",
   "publishConfig": {
