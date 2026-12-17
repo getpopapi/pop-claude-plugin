@@ -7,22 +7,21 @@
 //   2026-07-28. src/cli.ts refuses them.
 // - it always starts. src/cli.ts only starts when its path equals argv[1], which
 //   is never true in this CommonJS bundle or behind a symbolic link.
-// - the invoice and status tools are corrected by scripts/corrections.ts.
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { getApiKey, getEnvironment } from "../references/pop-mcp/src/client.js";
+import { VERSION } from "../references/pop-mcp/src/constants.js";
 import { registerAdvancedTools } from "../references/pop-mcp/src/tools/advanced.js";
 import { registerInvoiceTools } from "../references/pop-mcp/src/tools/invoices.js";
 import { registerStatusTools } from "../references/pop-mcp/src/tools/status.js";
-import { withCorrections, withStatusCorrections } from "./corrections.js";
 
 try {
   const context = { apiKey: getApiKey(), environment: getEnvironment() };
   serveStdio(
     () => {
-      const server = new McpServer({ name: "pop-mcp", version: "2.1.0" });
-      registerInvoiceTools(withCorrections(server, context), context);
-      registerStatusTools(withStatusCorrections(server), context);
+      const server = new McpServer({ name: "pop-mcp", version: VERSION });
+      registerInvoiceTools(server, context);
+      registerStatusTools(server, context);
       registerAdvancedTools(server, context);
       return server;
     },

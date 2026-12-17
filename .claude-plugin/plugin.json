@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "pop",
   "displayName": "POP",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Create, validate, submit, retrieve, and preserve electronic invoices with the POP Cloud API: Italian SdI/FatturaPA, Peppol, Polish KSeF, ZUGFeRD/Factur-X, and PDF. Includes Zoho sync.",
   "author": {
     "name": "POP",
