@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "pop": {
+      "type": "http",
+      "url": "https://mcp.popapi.io/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.pop_api_key}"
+      }
+    }
+  }
+}
