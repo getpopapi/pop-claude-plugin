@@ -55536,13 +55536,130 @@ Args:
   );
 }
 
+// scripts/corrections.ts
+function toPageAddress(address) {
+  return {
+    first_name: address.first_name,
+    last_name: address.last_name,
+    company: address.company,
+    address_1: [address.address_1, address.address_2].filter(Boolean).join(", "),
+    city: address.city,
+    state: address.state,
+    postcode: address.postcode,
+    country: address.country,
+    email: address.email,
+    phone: address.phone
+  };
+}
+function customerAddress({ transferee_client: { personal_data: person, place } }) {
+  return {
+    first_name: person.first_name,
+    last_name: person.last_name,
+    company: person.company_name,
+    address_1: place.address,
+    city: place.city,
+    state: place.province_id,
+    postcode: place.zip_code,
+    country: place.country_id,
+    email: person.email
+  };
+}
+function supplierAddress({ transfer_lender: { place } }) {
+  const city = [place.zip_code, place.city, place.province_id && `(${place.province_id})`].filter(Boolean).join(" ");
+  return [place.address, city, place.country_id].filter(Boolean).join(", ");
+}
+function withOriginalInvoice(data) {
+  const originals = data.connected_invoice_data;
+  if (!originals?.length) return data;
+  if (originals.length > 1) {
+    throw new Error("POP accepts only one original invoice in connected_invoice_data. Create one credit note for each invoice.");
+  }
+  return { ...data, connected_invoice_data: originals[0] };
+}
+function withPageAddresses(data) {
+  const customer = customerAddress(data);
+  const given = data.pdf?.head?.billing?.[0];
+  const named = given && (given.company || given.first_name || given.last_name);
+  const billing = !given ? customer : named ? given : { ...given, first_name: customer.first_name, last_name: customer.last_name, company: customer.company };
+  const shipping = data.pdf?.head?.shipping?.[0];
+  const pdf = {
+    ...data.pdf,
+    head: { ...data.pdf?.head, store_info_address: data.pdf?.head?.store_info_address?.trim() || supplierAddress(data) },
+    billing: toPageAddress(billing),
+    ...shipping ? { shipping: toPageAddress(shipping) } : {}
+  };
+  return { ...data, pdf };
+}
+async function createPdf(params, ctx) {
+  const { data: given, send_email: sendEmail, ...extras } = params;
+  const { email_invoice: email3, ...page } = given.pdf ?? {};
+  const data = { ...given, pdf: sendEmail && email3 ? { ...page, email_invoice: email3 } : page };
+  const note = sendEmail ? " No email was sent, because data.pdf.email_invoice is missing." : email3 ? " No email was sent, because send_email is not true." : "";
+  try {
+    const response = await axios_default.post(
+      `${API_BASE_URLS[ctx.environment]}${API_ENDPOINTS.createPdf}`,
+      { license_key: ctx.apiKey, user_agent: "pop-mcp", user_agent_version: "1.0.0", ...extras, data },
+      {
+        timeout: DEFAULT_TIMEOUT_MS,
+        responseType: "arraybuffer",
+        headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT, "X-API-Key": ctx.apiKey }
+      }
+    );
+    const body = Buffer.from(response.data);
+    if (body.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      return { content: [{ type: "text", text: body.toString("utf8") }] };
+    }
+    const filename = `${data.filename.replace(/\.pdf$/i, "")}.pdf`;
+    return {
+      content: [
+        { type: "text", text: `PDF created: ${filename} (${body.length} bytes). The file is attached.${note}` },
+        {
+          type: "resource",
+          resource: {
+            uri: `pop://invoices/${encodeURIComponent(filename)}`,
+            mimeType: "application/pdf",
+            blob: body.toString("base64")
+          }
+        }
+      ]
+    };
+  } catch (error62) {
+    if (error62 instanceof AxiosError2 && error62.response?.data) {
+      const text = Buffer.from(error62.response.data).toString("utf8");
+      try {
+        error62.response.data = JSON.parse(text);
+      } catch {
+        error62.response.data = void 0;
+      }
+    }
+    return { isError: true, content: [{ type: "text", text: handleApiError(error62) }] };
+  }
+}
+function withCorrections(server, ctx) {
+  const registerTool = (name, config2, handler) => {
+    const hasPage = name === "pop_create_pdf_invoice" || name === "pop_create_zugferd_invoice";
+    const corrected = (params, extra) => {
+      let data;
+      try {
+        data = withOriginalInvoice(params.data);
+      } catch (error62) {
+        return { isError: true, content: [{ type: "text", text: `Error: ${error62.message}` }] };
+      }
+      if (hasPage) data = withPageAddresses(data);
+      return name === "pop_create_pdf_invoice" ? createPdf({ ...params, data }, ctx) : handler({ ...params, data }, extra);
+    };
+    return server.registerTool(name, config2, corrected);
+  };
+  return { registerTool };
+}
+
 // scripts/stdio.ts
 try {
   const context2 = { apiKey: getApiKey(), environment: getEnvironment() };
   serveStdio(
     () => {
       const server = new McpServer({ name: "pop-mcp", version: "2.1.0" });
-      registerInvoiceTools(server, context2);
+      registerInvoiceTools(withCorrections(server, context2), context2);
       registerStatusTools(server, context2);
       registerAdvancedTools(server, context2);
       return server;

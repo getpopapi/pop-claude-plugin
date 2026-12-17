@@ -49,7 +49,7 @@ Some features need a paid POP plan or an integration that is active on your acco
 | `pop_create_peppol_invoice` | Creates Peppol UBL 2.1 XML. Can submit it to the Peppol network or deliver it to a webhook |
 | `pop_create_ksef_invoice` | Creates Polish KSeF FA(3) XML. Can submit it to KSeF |
 | `pop_create_zugferd_invoice` | Creates a ZUGFeRD/Factur-X package: PDF, EN16931 XML and hybrid PDF |
-| `pop_create_pdf_invoice` | Emails a PDF invoice to up to 3 recipients, or returns a printable HTML version |
+| `pop_create_pdf_invoice` | Creates a PDF invoice as a file or a printable HTML version, or emails the PDF to up to 3 recipients |
 | `pop_sync_zoho_document` | Sends an invoice or credit note to the Zoho connector of your POP account |
 
 ### Check, retrieve and archive
@@ -65,8 +65,7 @@ Some features need a paid POP plan or an integration that is active on your acco
 ## Limits
 
 - Invoices to the Italian Public Administration (FatturaPA version `FPA12`) are not supported yet.
-- The visible page of PDF and HTML invoices does not show the customer's name and address yet. The XML inside a ZUGFeRD package does contain them.
-- `pop_create_pdf_invoice` cannot return the PDF as a file. Claude uses the PDF from `pop_create_zugferd_invoice` instead.
+- A credit note can refer to one original invoice only.
 - SdI invoices use the company data registered on your POP account, not a different supplier name in your request.
 - The plugin does not create POP accounts.
 
@@ -107,6 +106,7 @@ POP's handling and retention of data is described in the [POP privacy policy](ht
 |---|---|
 | `references/pop-mcp/` | Source of the MCP server, copied from [getpopapi/pop-mcp](https://github.com/getpopapi/pop-mcp). See its `SNAPSHOT.md` for the version |
 | `scripts/stdio.ts` | Start file of the server. It chooses which pop-mcp tools the plugin offers, and also accepts Claude Code versions that use an older MCP protocol |
+| `scripts/corrections.ts` | Corrections for the invoice tools, until pop-mcp has them |
 | `server/pop-mcp-server.js` | The server and its libraries in one readable file, so nothing is downloaded at install time |
 | `skills/pop-invoicing/` | The skill |
 

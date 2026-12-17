@@ -19,8 +19,7 @@ The tools run only in Claude Code, with a POP license key set and Node.js 20 or 
 | Cross-border or B2B e-invoice on the Peppol network | `pop_create_peppol_invoice` |
 | Polish e-invoice (KSeF) | `pop_create_ksef_invoice` |
 | ZUGFeRD or Factur-X (PDF with embedded XML) | `pop_create_zugferd_invoice` |
-| PDF invoice as a file | `pop_create_zugferd_invoice`, then use its `pdf` file |
-| PDF invoice sent by email, or a printable HTML version | `pop_create_pdf_invoice` |
+| PDF invoice, as a file, by email or as a printable HTML version | `pop_create_pdf_invoice` |
 | Invoice or credit note in Zoho Books/Invoice | `pop_sync_zoho_document` |
 
 If the format is not clear from the request, ask.
@@ -51,7 +50,7 @@ Never invent fiscal identifiers. Ask for missing VAT numbers, fiscal codes, SDI 
 
 ## Rules for every format
 
-- Credit notes use `type` `credit_note` and `doc_type` `TD04`, and need `connected_invoice_data` with the original invoice.
+- Credit notes use `type` `credit_note` and `doc_type` `TD04`, and need `connected_invoice_data` with the number and date of the original invoice. Ask for them when they are missing. POP accepts one original invoice for each credit note.
 - For bank transfer (`MP05`), include beneficiary, financial institution and IBAN.
 - Write quantities and amounts with two decimals, such as `1.00`.
 - For a test, set `environment` to `sandbox`. POP then adds `SANDBOX-` to the invoice number. Emails are sent for real even in `sandbox`.
@@ -75,6 +74,7 @@ Never invent fiscal identifiers. Ask for missing VAT numbers, fiscal codes, SDI 
 - `VATEX-EU-IC` also needs `delivery_data.country` (2-letter code, country only). Ask for it. `delivery_data.date` is optional.
 - A credit note repeats the `delivery_data` of the invoice it reverses.
 - Never retry a rejected invoice with a different exemption code.
+- To retrieve a document with `pop_get_peppol_document`, set `zone` to `BE` when the supplier is Belgian, and `type` to `credit-note` for a credit note. A 404 error can mean that one of these is missing.
 
 ## Poland (KSeF)
 
@@ -105,11 +105,10 @@ The tools ask for some Italian fields for these formats too. Fill them without a
 
 ## PDF
 
-- `pop_create_pdf_invoice` cannot return a usable PDF file: the content arrives damaged. Never save it as a `.pdf`. When the user wants a file, use `pop_create_zugferd_invoice` and save its `pdf` attachment.
-- The visible page of every PDF and HTML version made with these tools, ZUGFeRD and emails included, does not show the customer's name and address. The ZUGFeRD XML does contain them. Always tell the user before you create or email one, and do not present it as a complete invoice.
-- Use `pop_create_pdf_invoice` to email the PDF, or with `invoice_html` `"true"` to get an HTML version that the user can print.
-- Put the PDF settings in `data.pdf`.
-- Include `data.pdf.email_invoice` only when the user confirmed that the PDF must be emailed. The email is sent whenever that block is present, even if `send_email` is false.
+- The result is a PDF file. Copy it to the place the user wants and tell them where it is.
+- Set `invoice_html` to `"true"` to get an HTML version that the user can print.
+- Put the PDF settings in `data.pdf`. Give one billing address in `head.billing` and, if needed, one in `head.shipping`. With an empty `head.billing` list, the page shows the customer from `transferee_client`.
+- To email the PDF, set `send_email` to true and put the recipients in `data.pdf.email_invoice.to`. Do this only when the user confirmed the email. Without `send_email`, nothing is sent and the PDF comes back as a file.
 - Email delivery supports up to 3 recipients and needs a paid plan.
 
 ## Zoho
