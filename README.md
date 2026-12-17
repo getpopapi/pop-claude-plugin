@@ -109,6 +109,7 @@ POP's handling and retention of data is described in the [POP privacy policy](ht
 | `scripts/stdio.ts` | Start file of the server. It chooses which pop-mcp tools the plugin offers, and also accepts Claude Code versions that use an older MCP protocol |
 | `server/pop-mcp-server.js` | The server and its libraries in one readable file, so nothing is downloaded at install time |
 | `skills/pop-invoicing/` | The skill |
+| `directory/` | The version for Anthropic's plugin directory. It uses POP's online MCP server, because the directory accepts local servers only from Verified organizations |
 
 To rebuild the server after a change in `references/pop-mcp` or `scripts`:
 
