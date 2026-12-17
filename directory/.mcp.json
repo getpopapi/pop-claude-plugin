@@ -2,10 +2,11 @@
   "mcpServers": {
     "pop": {
       "type": "http",
-      "url": "https://mcp.popapi.io/mcp",
+      "url": "https://mcp.popapi.io/claude",
       "timeout": 170000,
       "headers": {
-        "Authorization": "Bearer ${user_config.pop_api_key}"
+        "Authorization": "Bearer ${user_config.pop_api_key}",
+        "X-POP-Environment": "${user_config.pop_environment}"
       }
     }
   }

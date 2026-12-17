@@ -35,6 +35,12 @@
       "description": "Your POP Cloud API license key from popapi.io.",
       "sensitive": true,
       "required": true
+    },
+    "pop_environment": {
+      "type": "string",
+      "title": "POP environment",
+      "description": "Use production for live POP API calls or staging for test calls.",
+      "default": "production"
     }
   },
   "privacyPolicyUrl": "https://popapi.io/privacy-policy/"

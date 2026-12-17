@@ -4,7 +4,7 @@ Create and manage electronic invoices with [POP](https://popapi.io) from Claude 
 
 The plugin contains:
 
-- a connection to POP's online MCP server, `https://mcp.popapi.io/mcp`
+- a connection to POP's online MCP server, `https://mcp.popapi.io/claude`
 - a skill, `pop-invoicing`, that teaches Claude which data each invoice needs and when to ask you before acting
 
 ## Requirements
@@ -22,11 +22,12 @@ The plugin does not create POP accounts. Without one, do this first:
 
 ## Settings
 
-Claude Code asks for one setting when you enable the plugin:
+Claude Code asks for these settings when you enable the plugin:
 
 | Setting | Meaning |
 |---|---|
-| POP API key | Your license key. It is stored as a sensitive setting. |
+| POP API key | Your license key. It is stored as a sensitive setting |
+| POP environment | `production` (default) or `staging`. With `staging`, invoices always go to the sandbox, never to SdI, Peppol or KSeF. PDF emails are sent for real |
 
 Some features need a paid POP plan or an integration that is active on your account, such as submission to SdI, Peppol or KSeF, PDF delivery by email, document verification and legal preservation.
 
@@ -73,7 +74,7 @@ Invoices that you submit to SdI, Peppol or KSeF are real fiscal documents. The s
 
 ## Data and privacy
 
-- The plugin runs no program on your computer. It connects only to POP's MCP server at `mcp.popapi.io`, which calls the POP Cloud API at `popapi.io`.
+- The plugin runs no program on your computer. It connects only to POP's MCP server at `mcp.popapi.io`, which calls the POP Cloud API at `popapi.io`, or at `staging7.popapi.io` when the environment is `staging`.
 - It sends the data needed for the tool you use. Invoices include names, addresses, tax numbers, contact details and, for bank transfers, the IBAN.
 - Your license key is sent with each request to authenticate it. The MCP server does not store the key or your invoices.
 - POP passes the document on when you ask for it: to SdI, Peppol or KSeF, to the email recipients, or to your webhook, Fatture in Cloud or Zoho integration.
