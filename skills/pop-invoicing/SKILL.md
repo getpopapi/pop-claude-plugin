@@ -53,7 +53,7 @@ Never invent fiscal identifiers. Ask for missing VAT numbers, fiscal codes, SDI 
 - Credit notes use `type` `credit_note` and `doc_type` `TD04`, and need `connected_invoice_data` with the number and date of the original invoice. Ask for them when they are missing. POP accepts one original invoice for each credit note.
 - For bank transfer (`MP05`), include beneficiary, financial institution and IBAN.
 - Write quantities and amounts with two decimals, such as `1.00`.
-- For a test, set `environment` to `sandbox`. POP then adds `SANDBOX-` to the invoice number. Emails are sent for real even in `sandbox`.
+- For a test, set `environment` to `sandbox`. POP then adds `SANDBOX-` to the invoice number. SdI allows at most 20 characters, so in `sandbox` use a number of at most 12; a longer one fails with `XML not valid`. Emails are sent for real even in `sandbox`.
 - If the API returns an error, explain it to the user and ask how to proceed.
 
 ## Italy (SdI)
