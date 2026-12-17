@@ -43,5 +43,8 @@
       "default": "production"
     }
   },
-  "privacyPolicyUrl": "https://popapi.io/privacy-policy/"
+  "privacyPolicyUrl": "https://popapi.io/privacy-policy/",
+  "termsOfServiceUrl": "https://popapi.io/terms-and-conditions/",
+  "documentationUrl": "https://docs.popapi.io/en/",
+  "supportUrl": "https://assistenza.popapi.io/support/tickets/new"
 }
