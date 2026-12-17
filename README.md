@@ -92,6 +92,7 @@ POP's handling and retention of data is described in the [POP privacy policy](ht
 | `insufficient_level` | The feature needs a higher POP plan |
 | `business_not_registered` | Complete your company data on popapi.io |
 | `integration_inactive` | Activate the SdI or Peppol integration on your POP account |
+| SdI status `NS` | SdI rejected the invoice. The status shows the error codes: correct the data before you create the invoice again |
 | "Nessuna notifica trovata" (no notification found) | SdI has not answered yet. It can take from minutes to hours. Try again later |
 
 ## Support
@@ -106,7 +107,7 @@ POP's handling and retention of data is described in the [POP privacy policy](ht
 |---|---|
 | `references/pop-mcp/` | Source of the MCP server, copied from [getpopapi/pop-mcp](https://github.com/getpopapi/pop-mcp). See its `SNAPSHOT.md` for the version |
 | `scripts/stdio.ts` | Start file of the server. It chooses which pop-mcp tools the plugin offers, and also accepts Claude Code versions that use an older MCP protocol |
-| `scripts/corrections.ts` | Corrections for the invoice tools, until pop-mcp has them |
+| `scripts/corrections.ts` | Corrections for the invoice and SdI status tools, until pop-mcp has them |
 | `server/pop-mcp-server.js` | The server and its libraries in one readable file, so nothing is downloaded at install time |
 | `skills/pop-invoicing/` | The skill |
 

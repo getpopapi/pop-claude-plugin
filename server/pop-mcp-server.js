@@ -55635,8 +55635,20 @@ async function createPdf(params, ctx) {
     return { isError: true, content: [{ type: "text", text: handleApiError(error62) }] };
   }
 }
+function replaceText(text, from, to) {
+  if (!text.includes(from)) throw new Error(`Text to correct not found: ${from}`);
+  return text.replace(from, () => to);
+}
 function withCorrections(server, ctx) {
-  const registerTool = (name, config2, handler) => {
+  const registerTool = (name, given, handler) => {
+    const config2 = name === "pop_create_sdi_invoice" ? {
+      ...given,
+      description: replaceText(
+        replaceText(given.description, "private, company, freelance, pa (Public Administration)", "private, company, freelance"),
+        "- For PA customers: use version='FPA12' and the 6-char PA office code as sdi_type",
+        "- Invoices to the Public Administration (version 'FPA12') are not supported yet"
+      )
+    } : given;
     const hasPage = name === "pop_create_pdf_invoice" || name === "pop_create_zugferd_invoice";
     const corrected = (params, extra) => {
       let data;
@@ -55652,6 +55664,47 @@ function withCorrections(server, ctx) {
   };
   return { registerTool };
 }
+var SDI_NOTIFICATIONS = {
+  RC: "delivered to the customer",
+  MC: "accepted by SdI, but not delivered to the customer",
+  NS: "REJECTED by SdI",
+  NE: "answer of the customer",
+  DT: "no answer from the customer within the time limit",
+  AT: "accepted by SdI, but delivery was not possible"
+};
+function formatSdiNotifications(uuid3, notifications) {
+  const lines = [`# SdI notifications for invoice ${uuid3}`];
+  for (const { type, created_at: date5, message } of notifications) {
+    lines.push("", `## ${type}: ${SDI_NOTIFICATIONS[type] ?? "see the details"}`);
+    if (date5) lines.push(`- Date: ${date5}`);
+    const details = Object.entries(message ?? {}).filter(([key, value]) => !key.startsWith("@") && value !== null);
+    for (const [key, value] of details) {
+      lines.push(`- ${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+    }
+  }
+  return lines.join("\n");
+}
+function withStatusCorrections(server) {
+  const registerTool = (name, config2, handler) => {
+    if (name !== "pop_get_invoice_status") return server.registerTool(name, config2, handler);
+    const description = replaceText(
+      config2.description,
+      `  - pending: Invoice received, awaiting processing
+  - accepted: Invoice accepted and delivered to recipient
+  - rejected: Invoice rejected (check details for reason and correction steps)
+  - delivery: Delivery notification received`,
+      Object.entries(SDI_NOTIFICATIONS).map(([code, meaning]) => `  - ${code}: ${meaning}`).join("\n")
+    );
+    const corrected = async (params, extra) => {
+      const result = await handler(params, extra);
+      const found = result.structuredContent?.data?.["hydra:member"];
+      if (result.isError || params.response_format === "json" || !found?.length) return result;
+      return { ...result, content: [{ type: "text", text: formatSdiNotifications(params.uuid, found) }] };
+    };
+    return server.registerTool(name, { ...config2, description }, corrected);
+  };
+  return { registerTool };
+}
 
 // scripts/stdio.ts
 try {
@@ -55660,7 +55713,7 @@ try {
     () => {
       const server = new McpServer({ name: "pop-mcp", version: "2.1.0" });
       registerInvoiceTools(withCorrections(server, context2), context2);
-      registerStatusTools(server, context2);
+      registerStatusTools(withStatusCorrections(server), context2);
       registerAdvancedTools(server, context2);
       return server;
     },

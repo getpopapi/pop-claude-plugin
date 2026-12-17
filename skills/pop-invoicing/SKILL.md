@@ -63,6 +63,7 @@ Never invent fiscal identifiers. Ask for missing VAT numbers, fiscal codes, SDI 
 - Invoices to the Public Administration (`FPA12`) are not supported yet, because the tool refuses the 6-character office code. Tell the user. Never pad or change the code to make it fit.
 - When the VAT rate is `0`, the `nature` code is required.
 - Submit with `submit_to_sdi`. Then use `pop_get_invoice_status` with the returned UUID. SdI can take from minutes to hours. Right after a submission, a 404 error with "Nessuna notifica trovata" means that there is no answer from SdI yet, not that the invoice failed. Never submit it again because of this.
+- Status `NS` means that SdI rejected the invoice. Show the user the errors in `lista_errori` and ask how to proceed. `RC` means delivered, and `MC` accepted but not delivered.
 - Use `pop_verify_sdi_document` to check an XML document before submission.
 - Preserve a document only when its SdI status is `RC` or `MC`, never for `NS`, `EC`, `SE` or `DT`.
 
