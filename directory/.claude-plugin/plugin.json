@@ -1,7 +1,7 @@
 {
   "name": "pop",
-  "displayName": "POP",
-  "version": "2.2.1",
+  "displayName": "POP Electronic Invoicing for EU",
+  "version": "2.2.2",
   "description": "Create, validate, submit, retrieve, and preserve electronic invoices with the POP Cloud API: Italian SdI/FatturaPA, Peppol, Polish KSeF, ZUGFeRD/Factur-X, and PDF. Includes Zoho sync.",
   "author": {
     "name": "POP",
