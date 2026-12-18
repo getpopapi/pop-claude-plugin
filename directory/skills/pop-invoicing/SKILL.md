@@ -72,7 +72,7 @@ Never invent fiscal identifiers. Ask for missing VAT numbers, fiscal codes, SDI 
 - The customer must be `company` or `freelance`, not a private individual, and needs a Peppol participant ID.
 - Include `purchase_order_data` with the buyer's order reference. Peppol refuses an invoice without a reference, so ask for it.
 - `nature` is the VAT exemption code, such as `VATEX-EU-G` or `VATEX-EU-IC`. It comes from the user: never choose it, infer it or change it, and ask when it is missing.
-- `VATEX-EU-IC` also needs `delivery_data.country` (2-letter code, country only). Ask for it. `delivery_data.date` is optional.
+- `VATEX-EU-IC` also needs `country` inside `delivery_data` (2-letter code, country only). Ask for it. `date` inside `delivery_data` is optional.
 - A credit note repeats the `delivery_data` of the invoice it reverses.
 - Never retry a rejected invoice with a different exemption code.
 - To retrieve a document with `pop_get_peppol_document`, set `zone` to `BE` when the supplier is Belgian, and `type` to `credit-note` for a credit note. A 404 error can mean that one of these is missing.
@@ -108,8 +108,8 @@ The tools ask for some Italian fields for these formats too. Fill them without a
 
 - The result is a PDF file. Copy it to the place the user wants and tell them where it is.
 - Set `invoice_html` to `"true"` to get an HTML version that the user can print.
-- Put the PDF settings in `data.pdf`. Give one billing address in `head.billing` and, if needed, one in `head.shipping`. With an empty `head.billing` list, the page shows the customer from `transferee_client`.
-- To email the PDF, set `send_email` to true and put the recipients in `data.pdf.email_invoice.to`. Do this only when the user confirmed the email. Without `send_email`, nothing is sent and the PDF comes back as a file.
+- Put the PDF settings in the `pdf` object inside `data`. Its `head` object holds the addresses: give one in the `billing` list and, if needed, one in the `shipping` list. With an empty `billing` list, the page shows the customer from `transferee_client`.
+- To email the PDF, set `send_email` to true and put the recipients in the `to` list of `email_invoice`, inside the same `pdf` object. Do this only when the user confirmed the email. Without `send_email`, nothing is sent and the PDF comes back as a file.
 - Email delivery supports up to 3 recipients and needs a paid plan.
 
 ## Zoho
@@ -120,7 +120,7 @@ The tools ask for some Italian fields for these formats too. Fill them without a
 
 These tools cannot create or set up a POP account. Tell the user to:
 
-1. Sign up at https://popapi.io/otp-login/ and complete the setup there.
-2. Copy the license key from **Account > API** on https://popapi.io and enter it in the plugin settings.
+1. Sign up on the POP website and complete the setup there.
+2. Copy the license key from **Account > API** on the POP website and enter it in the plugin settings.
 
 Never ask the user to paste a license key, a one-time code or a password in the conversation.

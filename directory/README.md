@@ -9,7 +9,7 @@ The plugin contains:
 
 ## Requirements
 
-- [Claude Code](https://code.claude.com/docs/en/setup). The tools do not run in Claude chat or Cowork, which cannot ask for the license key
+- Claude Code. The tools do not run in Claude chat or Cowork, which cannot ask for the license key
 - A POP account and its license key
 
 ### Get your license key
@@ -86,7 +86,7 @@ POP's handling and retention of data is described in the [POP privacy policy](ht
 
 | Problem | What to do |
 |---|---|
-| The `pop_*` tools do not appear | Use Claude Code, not Claude chat or Cowork. Check that the API key is set, then reload the plugin |
+| The `pop_*` tools do not appear | Use Claude Code, not Claude chat or Cowork. Check that the API key is set, then start a new session |
 | `unauthorized_license` or `unauthorized_user` | Check the license key under **Account > API** |
 | `insufficient_level` | The feature needs a higher POP plan |
 | `business_not_registered` | Complete your company data on popapi.io |
